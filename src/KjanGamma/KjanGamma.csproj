@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>KjanGamma</RootNamespace>
+    <AssemblyName>kjan-gamma</AssemblyName>
+    <ApplicationIcon>..\..\assets\kjan-gamma.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- Overridden by the release workflow from the git tag (vX.Y.Z). -->
+    <Version>0.1.0</Version>
+    <AssemblyTitle>kjan-gamma</AssemblyTitle>
+    <Product>kjan-gamma</Product>
+    <Company>kjan-si</Company>
+    <Copyright>Copyright © 2026 kjan-si</Copyright>
+    <Description>Per-screen gamma, brightness and contrast from the system tray.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\kjan-gamma.ico" LogicalName="KjanGamma.app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the project build on machines without the .NET Framework 4.8 targeting pack. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
