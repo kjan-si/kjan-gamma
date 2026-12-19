@@ -2,6 +2,8 @@
 
 A Windows tray app for adjusting gamma, brightness and contrast separately for each connected screen.
 
+![kjan-gamma window with sliders for three screens](docs/screenshot.png)
+
 ## Features
 
 - Gamma, brightness and contrast sliders for every connected screen, labelled with the monitor name
