@@ -7,6 +7,7 @@ A Windows tray app for adjusting gamma, brightness and contrast separately for e
 ## Features
 
 - Gamma, brightness and contrast sliders for every connected screen, labelled with the monitor name
+- Exact values can also be typed into the box next to each slider
 - Changes apply immediately and are saved per monitor
 - Settings are re-applied after sleep, unlock, display configuration changes, or when another program resets them
 - **Identify screens** shows each screen's number on that screen
@@ -47,8 +48,14 @@ winget install kjan-gamma
 | Brightness | −50 – +50 | 0 |
 | Contrast | 50% – 150% | 100% |
 
-Windows only accepts adjustments within a certain distance from the default. Sliders stop at that
-limit, which depends on the combination of all three settings.
+To enter an exact value, click the value box next to a slider, type the value (for example `1.25`,
+`+10` or `110%`) and press **Enter**. **Esc** cancels. Values outside the range are set to the
+nearest end of the range.
+
+Windows only accepts adjustments within a certain distance from the default. Sliders and typed
+values stop at that limit, which depends on the combination of all three settings.
+
+See [CHANGELOG.md](CHANGELOG.md) for changes between versions.
 
 Settings are stored in `%APPDATA%\kjan-gamma\settings.ini`.
 

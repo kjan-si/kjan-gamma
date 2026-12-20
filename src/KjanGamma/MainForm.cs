@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -291,13 +292,15 @@ namespace KjanGamma
             table.Controls.Add(header);
             table.SetColumnSpan(header, 3);
 
-            var gamma = AddSliderRow(table, d, "Gamma", 30, 300, Steps(adjustment.Gamma),
+            // Displayed and typed values relate to slider steps by stepsPerUnit:
+            // gamma "1.25" is step 125, brightness "+10" is step 10, contrast "110%" is step 110.
+            var gamma = AddSliderRow(table, d, "Gamma", 30, 300, 100, Steps(adjustment.Gamma),
                 v => (v / 100.0).ToString("0.00"),
                 v => adjustment.Gamma = v / 100.0);
-            var brightness = AddSliderRow(table, d, "Brightness", -50, 50, Steps(adjustment.Brightness),
+            var brightness = AddSliderRow(table, d, "Brightness", -50, 50, 1, Steps(adjustment.Brightness),
                 v => v > 0 ? "+" + v : v.ToString(),
                 v => adjustment.Brightness = v / 100.0);
-            var contrast = AddSliderRow(table, d, "Contrast", 50, 150, Steps(adjustment.Contrast),
+            var contrast = AddSliderRow(table, d, "Contrast", 50, 150, 1, Steps(adjustment.Contrast),
                 v => v + "%",
                 v => adjustment.Contrast = v / 100.0);
 
@@ -333,8 +336,13 @@ namespace KjanGamma
             return table;
         }
 
-        private TrackBar AddSliderRow(TableLayoutPanel table, DisplayInfo d, string name, int min, int max, int value,
-            Func<int, string> format, Action<int> set)
+        /// <summary>
+        /// Adds a label, a slider and a value box. The value box shows the current value and also
+        /// accepts a typed value, applied on Enter or when the box loses focus (Esc cancels).
+        /// </summary>
+        /// <param name="stepsPerUnit">Slider steps per unit of the displayed value (100 for gamma).</param>
+        private TrackBar AddSliderRow(TableLayoutPanel table, DisplayInfo d, string name, int min, int max, int stepsPerUnit,
+            int value, Func<int, string> format, Action<int> set)
         {
             var label = new Label { Text = name, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 0, Px(8), 0) };
             var bar = new TrackBar
@@ -349,7 +357,13 @@ namespace KjanGamma
                 LargeChange = 5,
                 Anchor = AnchorStyles.Left,
             };
-            var valueLabel = new Label { Text = format(bar.Value), AutoSize = true, Anchor = AnchorStyles.Left, MinimumSize = new Size(Px(48), 0) };
+            var valueBox = new TextBox
+            {
+                Text = format(bar.Value),
+                Width = Px(56),
+                TextAlign = HorizontalAlignment.Right,
+                Anchor = AnchorStyles.Left,
+            };
             int accepted = bar.Value;
             bar.ValueChanged += (_, _) =>
             {
@@ -362,13 +376,72 @@ namespace KjanGamma
                     ScheduleSave();
                 }
                 accepted = bar.Value;
-                valueLabel.Text = format(bar.Value);
+                valueBox.Text = format(bar.Value);
+            };
+
+            void CommitTyped()
+            {
+                if (!TryParseTyped(valueBox.Text, stepsPerUnit, out int requested))
+                {
+                    valueBox.Text = format(bar.Value);
+                    SetStatus(d, $"{name}: enter a number from {format(min)} to {format(max)}.", isError: true);
+                    return;
+                }
+
+                int clamped = Math.Max(min, Math.Min(max, requested));
+                bool changed = clamped != bar.Value;
+                // Setting Value runs the ValueChanged handler above, which applies the value
+                // (stopping at the Windows limit), reports it and saves.
+                if (changed) bar.Value = clamped;
+                else valueBox.Text = format(bar.Value);
+
+                if (clamped != requested && bar.Value == clamped)
+                    SetStatus(d, $"{name} range is {format(min)} to {format(max)}.", isError: false);
+                else if (!changed)
+                    SetStatus(d, null, isError: false);
+            }
+
+            valueBox.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    CommitTyped();
+                    valueBox.SelectAll();
+                    e.SuppressKeyPress = true; // no "ding"
+                }
+                else if (e.KeyCode == Keys.Escape)
+                {
+                    valueBox.Text = format(bar.Value);
+                    valueBox.SelectAll();
+                    e.SuppressKeyPress = true;
+                }
+            };
+            valueBox.Leave += (_, _) =>
+            {
+                if (valueBox.Text != format(bar.Value)) CommitTyped();
             };
 
             table.Controls.Add(label);
             table.Controls.Add(bar);
-            table.Controls.Add(valueLabel);
+            table.Controls.Add(valueBox);
             return bar;
+        }
+
+        /// <summary>
+        /// Parses a typed value such as "1.25", "1,25", "+10", "-5" or "110%" into slider steps.
+        /// Both "." and "," are accepted as the decimal separator.
+        /// </summary>
+        private static bool TryParseTyped(string text, int stepsPerUnit, out int steps)
+        {
+            steps = 0;
+            string s = (text ?? "").Trim().TrimEnd('%').Trim().Replace(',', '.');
+            if (!double.TryParse(s, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
+                    CultureInfo.InvariantCulture, out double v))
+                return false;
+            double scaled = Math.Round(v * stepsPerUnit);
+            if (double.IsNaN(scaled) || scaled > int.MaxValue || scaled < int.MinValue) return false;
+            steps = (int)scaled;
+            return true;
         }
 
         /// <summary>Moves sliders in code without applying anything.</summary>
