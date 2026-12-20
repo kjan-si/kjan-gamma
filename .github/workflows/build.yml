@@ -42,6 +42,30 @@ jobs:
           name: kjan-gamma-${{ steps.version.outputs.value }}
           path: dist/kjan-gamma.exe
 
+      # The release notes are this version's section of CHANGELOG.md ("## [X.Y.Z] - date" up to
+      # the next "## [" heading), followed by GitHub's generated notes (the "Full Changelog" link).
+      - name: Release notes from changelog
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.value }}'
+          $section = @()
+          $inSection = $false
+          foreach ($line in Get-Content CHANGELOG.md -Encoding utf8) {
+            if ($line -match '^## \[') {
+              if ($inSection) { break }
+              $inSection = $line -match ('^## \[' + [regex]::Escape($version) + '\]')
+              continue
+            }
+            if ($line -match '^\[[^\]]+\]: ') { break } # link references at the end of the file
+            if ($inSection) { $section += $line }
+          }
+          $notes = ($section -join "`n").Trim()
+          if (-not $notes) {
+            Write-Output "::warning file=CHANGELOG.md::No '## [$version]' section found; the release only gets generated notes."
+          }
+          Set-Content dist/release-notes.md $notes -Encoding utf8NoBOM
+
       # Asset names stay fixed so the download URL is predictable (used by winget):
       #   https://github.com/kjan-si/kjan-gamma/releases/download/vX.Y.Z/kjan-gamma.exe
       - name: Publish release
@@ -54,4 +78,5 @@ jobs:
             dist/kjan-gamma.exe `
             "dist/kjan-gamma-${{ steps.version.outputs.value }}.zip" `
             --title "kjan-gamma ${{ steps.version.outputs.value }}" `
+            --notes-file dist/release-notes.md `
             --generate-notes
