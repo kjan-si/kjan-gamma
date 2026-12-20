@@ -7,6 +7,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-20
+
 ### Added
 
 - **Manual value entry.** The value shown to the right of each slider (Gamma, Brightness, Contrast)
@@ -48,5 +50,6 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   **Reset all**.
 - Original ramps are restored on reset and on exit; screens left at default values are not modified.
 
-[Unreleased]: https://github.com/kjan-si/kjan-gamma/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/kjan-si/kjan-gamma/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/kjan-si/kjan-gamma/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/kjan-si/kjan-gamma/releases/tag/v1.0.0
