@@ -80,11 +80,6 @@ dotnet build src/KjanGamma/KjanGamma.csproj -c Release
 
 Output: `src/KjanGamma/bin/Release/net48/kjan-gamma.exe`
 
-Pushing a tag matching `vX.Y.Z` (for example `v0.1.0`) triggers a GitHub Actions build that publishes a
-release with the executable attached.
-
-`tools/make-icon.ps1` regenerates `assets/kjan-gamma.ico`.
-
 ## License
 
 [MIT with the Commons Clause](LICENSE): free to use, modify and share; selling the software or a
